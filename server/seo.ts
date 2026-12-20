@@ -23,17 +23,21 @@ export function escapeHtml(value: string): string {
 
 export function registerSeoRoutes(app: Express) {
   app.get("/robots.txt", (_req, res) => {
-    // Keep this route in sync with client/public/robots.txt. It runs before static files.
+    // Public agent catalogue endpoints are crawlable; other API routes remain excluded.
     res.type("text/plain").send(
       [
         "# Allow search and real-time AI answers; disallow model training.",
         "User-agent: *",
         "Content-Signal: search=yes,ai-input=yes,ai-train=no,use=reference",
         "Allow: /",
+        "Allow: /api/agent/v1/catalog",
+        "Allow: /api/agent/v1/products/",
         "Disallow: /api/",
         "",
         "User-agent: OAI-SearchBot",
         "Allow: /",
+        "Allow: /api/agent/v1/catalog",
+        "Allow: /api/agent/v1/products/",
         "Disallow: /api/",
         "",
         "User-agent: GPTBot",
@@ -47,8 +51,20 @@ export function registerSeoRoutes(app: Express) {
   app.get("/sitemap.xml", async (_req, res) => {
     try {
       const products = await storage.getAllProducts();
-      const paths = Array.from(new Set([...Object.keys(publicPages), ...products.map(productPath)]));
-      res.type("application/xml").send(`<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">${paths.map(path => `<url><loc>${escapeHtml(SITE_URL + path)}</loc></url>`).join("")}</urlset>`);
+      const candidatePaths = [...Object.keys(publicPages), ...products.map(productPath)];
+      const paths = Array.from(new Set(
+        candidatePaths
+          .filter((path): path is string => typeof path === "string" && path.trim().startsWith("/") && path.trim().length > 0)
+          .map(path => path.trim()),
+      ));
+      const urls = Array.from(new Set(
+        paths
+          .map(path => new URL(path, SITE_URL).toString())
+          .filter(url => url.startsWith(`${SITE_URL}/`)),
+      ));
+      const sitemapXml = `<?xml version="1.0" encoding="UTF-8"?>
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">${urls.map(url => `<url><loc>${escapeHtml(url)}</loc></url>`).join("")}</urlset>`;
+      res.type("application/xml").send(sitemapXml);
     } catch (error) {
       console.error("Unable to generate sitemap", error);
       res.status(503).set("Retry-After", "60").type("text/plain").send("Sitemap temporarily unavailable");
