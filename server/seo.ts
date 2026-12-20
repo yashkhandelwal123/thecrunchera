@@ -23,8 +23,25 @@ export function escapeHtml(value: string): string {
 
 export function registerSeoRoutes(app: Express) {
   app.get("/robots.txt", (_req, res) => {
-    // Private pages must remain crawlable for their noindex directive to be seen.
-    res.type("text/plain").send(`User-agent: *\nAllow: /\nDisallow: /api/\nSitemap: ${SITE_URL}/sitemap.xml\n`);
+    // Keep this route in sync with client/public/robots.txt. It runs before static files.
+    res.type("text/plain").send(
+      [
+        "# Allow search and real-time AI answers; disallow model training.",
+        "User-agent: *",
+        "Content-Signal: search=yes,ai-input=yes,ai-train=no,use=reference",
+        "Allow: /",
+        "Disallow: /api/",
+        "",
+        "User-agent: OAI-SearchBot",
+        "Allow: /",
+        "",
+        "User-agent: GPTBot",
+        "Disallow: /",
+        "",
+        `Sitemap: ${SITE_URL}/sitemap.xml`,
+        "",
+      ].join("\n"),
+    );
   });
   app.get("/sitemap.xml", async (_req, res) => {
     try {
