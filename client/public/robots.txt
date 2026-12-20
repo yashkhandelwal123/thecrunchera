@@ -1,0 +1,16 @@
+# The Crunch Era — crawler access
+
+# Allow public search engines to discover the website.
+User-agent: *
+Allow: /
+
+# Allow ChatGPT Search to discover and cite public pages.
+User-agent: OAI-SearchBot
+Allow: /
+
+# Opt out of OpenAI's model-training crawler.
+# This does not block OAI-SearchBot or ChatGPT Search.
+User-agent: GPTBot
+Disallow: /
+
+Sitemap: https://thecrunchera.com/sitemap.xml
