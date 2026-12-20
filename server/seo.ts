@@ -34,6 +34,7 @@ export function registerSeoRoutes(app: Express) {
         "",
         "User-agent: OAI-SearchBot",
         "Allow: /",
+        "Disallow: /api/",
         "",
         "User-agent: GPTBot",
         "Disallow: /",
