@@ -10,6 +10,7 @@ Disallow: /api/
 # Allow ChatGPT Search to discover and cite public pages.
 User-agent: OAI-SearchBot
 Allow: /
+Disallow: /api/
 
 # Opt out of OpenAI's model-training crawler.
 User-agent: GPTBot
