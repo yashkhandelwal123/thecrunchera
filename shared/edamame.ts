@@ -23,21 +23,21 @@ export const edamameVariants = [
   {
     "id": "83d65a8f-56fb-4618-9cc2-97976aa0cfca",
     "size": "150 g",
-    "price": "225.00"
+    "price": "178.00"
   },
   {
     "id": "5ecf8dcc-70af-492f-8af4-defce4676226",
     "size": "400 g",
-    "price": "480.00"
+    "price": "388.00"
   },
   {
     "id": "1d23dfc6-e3dc-4a48-b922-13ccaa4962a1",
     "size": "800 g",
-    "price": "750.00"
+    "price": "698.00"
   },
   {
     "id": "0ac48ae6-f85f-46cd-8cdb-2e0b1015f334",
     "size": "1 kg",
-    "price": "850.00"
+    "price": "798.00"
   }
 ] as const;
