@@ -50,6 +50,9 @@ export function productSchema(product: Product) {
     details.ingredients ? { "@type": "PropertyValue", name: "Ingredients", value: details.ingredients } : null,
     details.allergenAdvice ? { "@type": "PropertyValue", name: "Allergen advice", value: details.allergenAdvice } : null,
     details.shelfLife ? { "@type": "PropertyValue", name: "Shelf life", value: details.shelfLife } : null,
+    details.preparationMethod ? { "@type": "PropertyValue", name: "Preparation method", value: details.preparationMethod } : null,
+    details.manufacturer ? { "@type": "PropertyValue", name: "Manufacturer", value: details.manufacturer } : null,
+    details.origin ? { "@type": "PropertyValue", name: "Country of origin", value: details.origin } : null,
     ...(details.nutrition || []).map((row: { name: string; value: string }) => ({
       "@type": "PropertyValue", name: `Nutrition per 100 g — ${row.name}`, value: row.value,
     })),
@@ -95,6 +98,15 @@ export function edamameSchema(products: Product[]) {
   return { "@context": "https://schema.org", "@type": "ProductGroup", "@id": SITE_URL + EDAMAME_PATH + "#product",
     name: edamame.name, description: edamame.description, url: SITE_URL + EDAMAME_PATH,
     image: edamame.images.map(i => SITE_URL + i.src), brand: { "@type": "Brand", name: BRAND },
+    additionalProperty: [
+      { "@type": "PropertyValue", name: "Flavour", value: edamame.flavour },
+      { "@type": "PropertyValue", name: "Preparation method", value: edamame.preparationMethod },
+      { "@type": "PropertyValue", name: "Ingredients", value: edamame.ingredients },
+      { "@type": "PropertyValue", name: "Allergen information", value: edamame.allergenAdvice },
+      { "@type": "PropertyValue", name: "Manufacturer", value: edamame.manufacturer },
+      { "@type": "PropertyValue", name: "Country of origin", value: edamame.origin },
+      ...edamame.nutrition.map(row => ({ "@type": "PropertyValue", name: `Nutrition per 100 g — ${row.name}`, value: row.value })),
+    ],
     productGroupID: "crunch-era-edamame", variesBy: ["https://schema.org/size"], hasVariant: variants };
 }
 export function supplementalSchema(path: string, product?: Product) {
