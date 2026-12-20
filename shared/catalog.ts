@@ -26,7 +26,22 @@ const nutritionPer100g = [
   { name: "Sodium", value: "595 mg" },
 ];
 const allergenAdvice = "This product is packaged in a facility that handles soybeans, mustard, sesame, peanuts, and tree nuts.";
-export function productDetails(product: Pick<Product, "name" | "description">) {
+export type ProductDetails = {
+  flavour: string;
+  description: string;
+  tone: string;
+  packSize?: string | null;
+  ingredients?: string;
+  allergenAdvice?: string;
+  shelfLife?: string;
+  metaDescription?: string;
+  nutrition?: { name: string; value: string }[];
+  preparationMethod?: string;
+  manufacturer?: string;
+  origin?: string;
+};
+
+export function productDetails(product: Pick<Product, "name" | "description">): ProductDetails {
   if (/edamame/i.test(product.name)) return { ...edamame, tone: "mint", packSize: product.name.match(/(150\s*g|400\s*g|800\s*g|1\s*kg)/i)?.[1] || edamame.packSize, shelfLife: undefined, metaDescription: "Discover Classic Salt roasted edamame beans from The Crunch Era. Ingredients, soy allergen advice and protein and fibre information per 100 g." };
   const known = details[product.name.toLowerCase().trim()];
   return { ...known, description: known?.description || product.description, flavour: known?.flavour || "Chips", tone: known?.tone || "lilac", packSize: known ? "60 g" : null, nutrition: known ? nutritionPer100g : undefined, allergenAdvice: known ? allergenAdvice : undefined };
