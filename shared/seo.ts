@@ -43,12 +43,37 @@ export function productIdFromPath(path: string): string | undefined {
 }
 
 export function productSchema(product: Product) {
+  const details = productDetails(product);
+  const additionalProperty = [
+    details.flavour ? { "@type": "PropertyValue", name: "Flavour", value: details.flavour } : null,
+    details.packSize ? { "@type": "PropertyValue", name: "Pack size", value: details.packSize } : null,
+    details.ingredients ? { "@type": "PropertyValue", name: "Ingredients", value: details.ingredients } : null,
+    details.allergenAdvice ? { "@type": "PropertyValue", name: "Allergen advice", value: details.allergenAdvice } : null,
+    details.shelfLife ? { "@type": "PropertyValue", name: "Shelf life", value: details.shelfLife } : null,
+    ...(details.nutrition || []).map((row: { name: string; value: string }) => ({
+      "@type": "PropertyValue", name: `Nutrition per 100 g — ${row.name}`, value: row.value,
+    })),
+  ].filter(Boolean);
+
   return {
-    "@context": "https://schema.org", "@type": "Product",
-    name: product.name, description: productDetails(product).description,
+    "@context": "https://schema.org",
+    "@type": "Product",
+    name: product.name,
+    description: details.description,
     image: new URL(product.image, SITE_URL).href,
-    sku: product.id, brand: { "@type": "Brand", name: BRAND },
-    offers: { "@type": "Offer", url: SITE_URL + productPath(product), priceCurrency: "INR", price: product.price },
+    url: SITE_URL + productPath(product),
+    sku: product.id,
+    category: product.category,
+    brand: { "@type": "Brand", name: BRAND },
+    ...(additionalProperty.length ? { additionalProperty } : {}),
+    offers: {
+      "@type": "Offer",
+      url: SITE_URL + productPath(product),
+      priceCurrency: "INR",
+      price: product.price,
+      itemCondition: "https://schema.org/NewCondition",
+      seller: { "@type": "Organization", name: BRAND, url: SITE_URL },
+    },
   };
 }
 
