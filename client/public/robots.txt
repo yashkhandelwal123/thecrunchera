@@ -1,15 +1,17 @@
 # The Crunch Era — crawler access
 
-# Allow public search engines to discover the website.
+# Allow search and AI systems to use public pages for search and real-time answers,
+# while reserving content from AI model training.
 User-agent: *
+Content-Signal: search=yes, ai-input=yes, ai-train=no, use=reference
 Allow: /
+Disallow: /api/
 
 # Allow ChatGPT Search to discover and cite public pages.
 User-agent: OAI-SearchBot
 Allow: /
 
 # Opt out of OpenAI's model-training crawler.
-# This does not block OAI-SearchBot or ChatGPT Search.
 User-agent: GPTBot
 Disallow: /
 
