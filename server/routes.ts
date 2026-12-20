@@ -61,12 +61,19 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const filtered = allProducts.filter((product) => {
         const details = productDetails(product);
         const matchesCategory = !category || product.category.toLowerCase() === category;
+        // Search across the same public facts shown on product pages and returned
+        // by the agent catalogue. This lets queries such as "protein", "soy",
+        // "Peri Peri", or "60 g" find relevant products without adding claims.
         const searchable = [
           product.name,
           product.description,
           product.category,
           details.flavour,
+          details.packSize || "",
           details.ingredients || "",
+          details.allergenAdvice || "",
+          details.shelfLife || "",
+          ...(details.nutrition || []).flatMap((row: { name: string; value: string }) => [row.name, row.value]),
         ].join(" ").toLowerCase();
         return matchesCategory && (!q || searchable.includes(q));
       });
