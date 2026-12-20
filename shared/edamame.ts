@@ -2,6 +2,7 @@
 export const edamame = {
   name: 'Roasted & Salted Edamame Beans',
   flavour: 'Classic Salt',
+  preparationMethod: 'Roasted',
   packSize: '800 g',
   description: 'A savoury roasted flavour, a simple salt seasoning and a satisfying crunch. Made with edamame beans, rice bran oil and salt, these ready-to-eat beans bring variety to your snack break. Enjoy straight from the jar or add a little crunch to your favourite bowl.',
   ingredients: 'Edamame Beans, Rice Bran Oil, Salt.',
