@@ -11,7 +11,8 @@ import { storage } from "./storage";
 import { quoteCart, PricingError } from "./pricing";
 import { shipmentTrackingUrl } from "../shared/shipping";
 import { delhiveryConfig, parcelSchema, checkDelhiveryServiceability, createDelhiveryShipment, trackDelhiveryShipment } from "./delhivery";
-import { publicProduct } from "../shared/catalog";
+import { publicProduct, productDetails, productLabelNotice } from "../shared/catalog";
+import { productPath, variantPath, SITE_URL } from "../shared/seo";
 import { registerSeoRoutes } from "./seo";
 import { insertNewsletterSchema, insertContactSchema, checkoutSchema, quoteSchema } from "@shared/schema";
 
@@ -21,6 +22,83 @@ const googleClient = process.env.GOOGLE_CLIENT_ID
 
 export async function registerRoutes(app: Express): Promise<Server> {
   registerSeoRoutes(app);
+
+  // Read-only catalogue designed for search engines and shopping assistants.
+  // Keep the response intentionally limited to public product facts; never expose orders or customer data.
+  const toAgentProduct = (product: Awaited<ReturnType<typeof storage.getAllProducts>>[number]) => {
+    const details = productDetails(product);
+    return {
+      id: product.id,
+      name: product.name,
+      description: details.description || product.description,
+      category: product.category,
+      price: {
+        amount: Number(product.price).toFixed(2),
+        currency: "INR",
+      },
+      productUrl: `${SITE_URL}${productPath(product)}`,
+      variantUrl: `${SITE_URL}${variantPath(product)}`,
+      imageUrl: new URL(product.image, SITE_URL).href,
+      packSize: details.packSize || null,
+      ingredients: details.ingredients || null,
+      nutritionPer100g: details.nutrition || null,
+      allergenAdvice: details.allergenAdvice || null,
+      shelfLife: details.shelfLife || null,
+      labelNotice: productLabelNotice,
+    };
+  };
+
+  app.get("/api/agent/v1/catalog", async (req, res) => {
+    try {
+      const q = typeof req.query.q === "string" ? req.query.q.trim().slice(0, 120).toLowerCase() : "";
+      const category = typeof req.query.category === "string" ? req.query.category.trim().slice(0, 80).toLowerCase() : "";
+      const rawLimit = typeof req.query.limit === "string" ? Number.parseInt(req.query.limit, 10) : 50;
+      const rawOffset = typeof req.query.offset === "string" ? Number.parseInt(req.query.offset, 10) : 0;
+      const limit = Number.isFinite(rawLimit) ? Math.min(Math.max(rawLimit, 1), 100) : 50;
+      const offset = Number.isFinite(rawOffset) ? Math.max(rawOffset, 0) : 0;
+
+      const allProducts = (await storage.getAllProducts()).map(publicProduct);
+      const filtered = allProducts.filter((product) => {
+        const details = productDetails(product);
+        const matchesCategory = !category || product.category.toLowerCase() === category;
+        const searchable = [
+          product.name,
+          product.description,
+          product.category,
+          details.flavour,
+          details.ingredients || "",
+        ].join(" ").toLowerCase();
+        return matchesCategory && (!q || searchable.includes(q));
+      });
+      const products = filtered.slice(offset, offset + limit).map(toAgentProduct);
+
+      res.set("Cache-Control", "public, max-age=60, stale-while-revalidate=300");
+      res.json({
+        brand: "The Crunch Era",
+        website: SITE_URL,
+        currency: "INR",
+        count: filtered.length,
+        limit,
+        offset,
+        products,
+      });
+    } catch (error) {
+      console.error("[agent-catalog] Failed to fetch public catalogue", error);
+      res.status(500).json({ error: "Failed to fetch public catalogue" });
+    }
+  });
+
+  app.get("/api/agent/v1/products/:id", async (req, res) => {
+    try {
+      const product = await storage.getProductById(req.params.id);
+      if (!product) return res.status(404).json({ error: "Product not found" });
+      res.set("Cache-Control", "public, max-age=60, stale-while-revalidate=300");
+      res.json(toAgentProduct(publicProduct(product)));
+    } catch (error) {
+      console.error("[agent-catalog] Failed to fetch public product", error);
+      res.status(500).json({ error: "Failed to fetch public product" });
+    }
+  });
 
   // Get all products
   app.get("/api/products", async (_req, res) => {
