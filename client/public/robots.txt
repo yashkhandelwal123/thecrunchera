@@ -1,0 +1,19 @@
+# The Crunch Era — crawler access
+# Allow search and real-time AI answers; disallow model training.
+User-agent: *
+Content-Signal: search=yes,ai-input=yes,ai-train=no,use=reference
+Allow: /
+Allow: /api/agent/v1/catalog
+Allow: /api/agent/v1/products/
+Disallow: /api/
+
+User-agent: OAI-SearchBot
+Allow: /
+Allow: /api/agent/v1/catalog
+Allow: /api/agent/v1/products/
+Disallow: /api/
+
+User-agent: GPTBot
+Disallow: /
+
+Sitemap: https://thecrunchera.com/sitemap.xml

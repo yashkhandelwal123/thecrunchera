@@ -1,0 +1,38 @@
+# The Crunch Era
+
+> The Crunch Era is an Indian snack brand offering grain- and pulse-based chips and roasted edamame beans. Website: https://thecrunchera.com
+
+## Store
+
+- Homepage: https://thecrunchera.com/
+- Shop all snacks: https://thecrunchera.com/products
+- Shipping information: https://thecrunchera.com/shipping
+- About the brand: https://thecrunchera.com/about
+- Contact: https://thecrunchera.com/contact
+- Privacy policy: https://thecrunchera.com/privacy-policy
+- Terms of service: https://thecrunchera.com/terms-of-service
+
+## Products
+
+- Moong Dal Chips (60 g): https://thecrunchera.com/products/moong-dal-chips
+- Oats Chips (60 g): https://thecrunchera.com/products/oats-chips
+- Ragi Chips (60 g): https://thecrunchera.com/products/ragi-chips
+- Mix Veg Chips (60 g): https://thecrunchera.com/products/mix-veg-chips
+- Roasted & Salted Edamame Beans (150 g, 400 g, 800 g and 1 kg): https://thecrunchera.com/edamame-beans
+
+## Product information
+
+- Public, read-only product catalogue: https://thecrunchera.com/api/agent/v1/catalog
+- Individual product lookup: https://thecrunchera.com/api/agent/v1/products/{productId}
+- XML sitemap: https://thecrunchera.com/sitemap.xml
+
+Prices and product availability can change. Retrieve current product data before quoting prices or availability. Ingredients, nutrition, allergens and packaging information should be checked against the relevant product page and current pack label.
+
+## Editorial guides
+
+- Roasted edamame beans: nutrition and uses: https://thecrunchera.com/blog/roasted-edamame-beans-guide
+- Ragi, oats, moong dal and mix veg chips: https://thecrunchera.com/blog/ragi-oats-moong-dal-mix-veg-chips-guide
+
+## Agent access
+
+See https://thecrunchera.com/agents.md for agent behaviour, supported read-only interactions and transaction restrictions. The public catalogue API is read-only; it does not support cart changes, checkout, payments, customer accounts or order management.
