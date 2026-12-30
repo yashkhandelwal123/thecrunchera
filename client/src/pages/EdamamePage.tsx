@@ -8,6 +8,7 @@ import { toPaise, MAX_ITEM_QUANTITY } from "@shared/pricing";
 import { useState, useEffect } from 'react';
 import { Link, useLocation, useSearch } from 'wouter';
 import { useQuery } from '@tanstack/react-query';
+import { getCatalogAvailability } from '@/lib/catalogAvailability';
 import type { Product } from '@shared/schema';
 import { edamame, edamameVariants } from '@shared/edamame';
 import { productPath } from '@shared/seo';
@@ -23,9 +24,12 @@ export default function EdamamePage() {
   const { addToCart, cart } = useCart();
   const [, navigate] = useLocation();
   const variant = edamameVariants.find(item => item.id === variantId)!;
-  const { data: products } = useQuery<Product[]>({ queryKey: ['/api/products'] });
+  const { data: products, status, isFetching, refetch } = useQuery<Product[]>({ queryKey: ['/api/products'] });
   // Purchasing uses a real catalog record and server price, never a placeholder price.
-  const purchasable = products?.find(product => product.id === variantId && Number(product.price) > 0);
+  // A pending or failed query must never be presented as an unavailable size.
+  const availability = getCatalogAvailability(products, variantId, status, isFetching);
+  const catalogProducts = Array.isArray(products) ? products : [];
+  const purchasable = availability.kind === 'available' ? availability.product : undefined;
   useProductView(purchasable);
   const inBag = cart.items.find(item => item.product.id === variantId)?.quantity || 0;
   const atLimit = inBag >= MAX_ITEM_QUANTITY;
@@ -39,11 +43,13 @@ export default function EdamamePage() {
     <nav className="breadcrumb" aria-label="Breadcrumb"><Link href="/">Home</Link><span>/</span><Link href="/products">Snacks</Link><span>/</span><span aria-current="page">Edamame beans</span></nav>
     <div className="detail-grid"><ProductImageGallery images={edamame.images} />
     <div className="detail-copy"><span className="eyebrow">THE CRUNCH ERA · CLASSIC SALT</span><h1>Roasted edamame beans.<br />Classic Salt.</h1><LearningMessage /><span className="pack-pill">{variant.size} · Jar</span><div className="edamame-facts"><span>46.3 g protein / 100 g</span><span>14.92 g fibre / 100 g</span><span>{edamame.preparationMethod}</span></div>
-      <fieldset className="variant-picker"><legend>Choose your jar size</legend><div>{edamameVariants.map(option => <label key={option.id} className={variantId === option.id ? 'variant-option selected' : 'variant-option'}><input type="radio" name="edamame-size" value={option.id} checked={variantId === option.id} onChange={() => { setVariantId(option.id); setQuantity(1); setAdded(false); navigate(`/edamame-beans?size=${option.size.replace(/\s/g, "")}`, { replace: true }); }} /><strong>{option.size}</strong><span><Money paise={toPaise(products?.find(p => p.id === option.id)?.price || option.price)} /></span></label>)}</div></fieldset>
+      <fieldset className="variant-picker"><legend>Choose your jar size</legend><div>{edamameVariants.map(option => <label key={option.id} className={variantId === option.id ? 'variant-option selected' : 'variant-option'}><input type="radio" name="edamame-size" value={option.id} checked={variantId === option.id} onChange={() => { setVariantId(option.id); setQuantity(1); setAdded(false); navigate(`/edamame-beans?size=${option.size.replace(/\s/g, "")}`, { replace: true }); }} /><strong>{option.size}</strong><span><Money paise={toPaise(catalogProducts.find(p => p.id === option.id)?.price || option.price)} /></span></label>)}</div></fieldset>
       <div className="detail-price"><Money paise={toPaise(purchasable?.price || variant.price)} /></div><p className="price-caption">Per {variant.size} jar · delivery calculated in your bag</p>
-      <div className="purchase-row"><QuantitySelector value={quantity} onChange={setQuantity} name={`Edamame ${variant.size}`} max={Math.max(1, MAX_ITEM_QUANTITY - inBag)} /><button className="btn-primary" disabled={!purchasable || atLimit} onClick={() => add()}>{atLimit ? 'Jar limit reached' : added ? 'Added to bag ✓' : 'Add to bag'}</button></div>
+      <div className="purchase-row"><QuantitySelector value={quantity} onChange={setQuantity} name={`Edamame ${variant.size}`} max={Math.max(1, MAX_ITEM_QUANTITY - inBag)} /><button className="btn-primary" disabled={!purchasable || atLimit} onClick={() => add()}>{availability.kind === 'checking' ? 'Checking availability…' : atLimit ? 'Jar limit reached' : added ? 'Added to bag ✓' : 'Add to bag'}</button></div>
       <button className="btn-outline wide buy-now" disabled={!purchasable || atLimit} onClick={() => add(true)}>Buy now</button>
-      {!purchasable && <p className="summary-note">This size is not currently available to order online. <Link href="/contact" className="underline">Contact us</Link> for availability.</p>}
+      {availability.kind === 'checking' && <p className="summary-note" role="status">Checking availability. Please wait a moment.</p>}
+      {availability.kind === 'error' && <p className="summary-note" role="status">We couldn't check availability. <button type="button" className="underline" onClick={() => void refetch()}>Try again</button> or <Link href="/contact" className="underline">contact us</Link>.</p>}
+      {availability.kind === 'unavailable' && <p className="summary-note">This size is not currently available to order online. <Link href="/contact" className="underline">Contact us</Link> for availability.</p>}
       <p className="summary-note" role="status">{added ? `${variant.size} edamame added to your bag.` : 'Your selected size will appear in your bag and order confirmation.'}</p>
       <div className="faq-list">{productFaqs({ name: edamame.name, description: edamame.description }).map(faq => <details key={faq.question}><summary>{faq.question}<span aria-hidden="true">+</span></summary><p>{faq.answer}</p></details>)}<details open><summary>Ingredients & allergens<span aria-hidden="true">+</span></summary><p><strong>Ingredients:</strong> {edamame.ingredients}</p><p><strong>Allergen information:</strong> {edamame.allergenAdvice}</p></details>
       <details open><summary>Nutrition per 100 g<span aria-hidden="true">+</span></summary><table className="w-full my-4"><caption className="sr-only">Edamame nutrition per 100 grams</caption><tbody>{edamame.nutrition.map(item => <tr className="border-b" key={item.name}><th scope="row" className="text-left font-normal py-3">{item.name}</th><td className="text-right py-3">{item.value}</td></tr>)}</tbody></table><p>See the nutrition-label image for the full panel. Values are per 100 g, not per serving.</p></details>
