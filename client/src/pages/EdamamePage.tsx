@@ -11,6 +11,7 @@ import { useQuery } from '@tanstack/react-query';
 import { getCatalogAvailability } from '@/lib/catalogAvailability';
 import type { Product } from '@shared/schema';
 import { edamame, edamameVariants } from '@shared/edamame';
+import { edamamePriceRows, standardDeliveryText } from '@shared/commerceFacts';
 import { productPath } from '@shared/seo';
 import { productLabelNotice, productFaqs } from '@shared/catalog';
 
@@ -30,6 +31,7 @@ export default function EdamamePage() {
   const availability = getCatalogAvailability(products, variantId, status, isFetching);
   const catalogProducts = Array.isArray(products) ? products : [];
   const purchasable = availability.kind === 'available' ? availability.product : undefined;
+  const priceRows = edamamePriceRows(catalogProducts);
   useProductView(purchasable);
   const inBag = cart.items.find(item => item.product.id === variantId)?.quantity || 0;
   const atLimit = inBag >= MAX_ITEM_QUANTITY;
@@ -50,12 +52,15 @@ export default function EdamamePage() {
       {availability.kind === 'checking' && <p className="summary-note" role="status">Checking availability. Please wait a moment.</p>}
       {availability.kind === 'error' && <p className="summary-note" role="status">We couldn't check availability. <button type="button" className="underline" onClick={() => void refetch()}>Try again</button> or <Link href="/contact" className="underline">contact us</Link>.</p>}
       {availability.kind === 'unavailable' && <p className="summary-note">This size is not currently available to order online. <Link href="/contact" className="underline">Contact us</Link> for availability.</p>}
+      {purchasable?.availability === 'in_stock' && <p className="summary-note">In stock · ready to order online.</p>}
+      <div className="detail-shipping"><strong>Delivery in India</strong><p>{standardDeliveryText}</p><Link href="/shipping" className="underline">Shipping & offers</Link> · <Link href="/terms-of-service" className="underline">Returns & refund terms</Link></div>
       <p className="summary-note" role="status">{added ? `${variant.size} edamame added to your bag.` : 'Your selected size will appear in your bag and order confirmation.'}</p>
       <div className="faq-list">{productFaqs({ name: edamame.name, description: edamame.description }).map(faq => <details key={faq.question}><summary>{faq.question}<span aria-hidden="true">+</span></summary><p>{faq.answer}</p></details>)}<details open><summary>Ingredients & allergens<span aria-hidden="true">+</span></summary><p><strong>Ingredients:</strong> {edamame.ingredients}</p><p><strong>Allergen information:</strong> {edamame.allergenAdvice}</p></details>
       <details open><summary>Nutrition per 100 g<span aria-hidden="true">+</span></summary><table className="w-full my-4"><caption className="sr-only">Edamame nutrition per 100 grams</caption><tbody>{edamame.nutrition.map(item => <tr className="border-b" key={item.name}><th scope="row" className="text-left font-normal py-3">{item.name}</th><td className="text-right py-3">{item.value}</td></tr>)}</tbody></table><p>See the nutrition-label image for the full panel. Values are per 100 g, not per serving.</p></details>
       <details><summary>Product information<span aria-hidden="true">+</span></summary><dl className="edamame-specs"><dt>Flavour</dt><dd>{edamame.flavour}</dd><dt>Manufacturer, packer & importer</dt><dd>{edamame.manufacturer}</dd><dt>Country of origin</dt><dd>{edamame.origin}</dd><dt>Net quantity</dt><dd>{variant.size}</dd><dt>Item form</dt><dd>Whole roasted beans</dd></dl><p>Check the jar for net weight, manufacture date and use-by date.</p></details>
       <details><summary>Ways to enjoy<span aria-hidden="true">+</span></summary><p>Open the jar for a work-break snack, share a bowl on movie night, or sprinkle over stir-fried vegetables. You can also add a handful to a nuts-and-seeds mix.</p></details></div><p className="summary-note">{productLabelNotice}</p>
     </div></div>
+    {priceRows.length > 0 && <section className="section"><span className="eyebrow">COMPARE JAR SIZES</span><h2 className="text-2xl my-4">Roasted edamame price per 100 g</h2><p>Compare the current jar prices and estimated total for a single jar. Delivery for mixed baskets is calculated from their subtotal, before discounts.</p><div className="overflow-x-auto"><table className="w-full my-4 policy-table"><caption className="text-left font-semibold mb-3">Classic Salt roasted edamame — current available sizes and prices</caption><thead><tr><th scope="col">Jar size</th><th scope="col">Price</th><th scope="col">Per 100 g</th><th scope="col">Delivery*</th><th scope="col">Total*</th></tr></thead><tbody>{priceRows.map(row => <tr key={row.id}><th scope="row"><Link href={`/edamame-beans?size=${row.size.replace(/\s/g, '')}`} className="underline">{row.size}</Link></th><td><Money paise={row.pricePaise}/></td><td><Money paise={row.per100gPaise}/></td><td>{row.shippingPaise ? <Money paise={row.shippingPaise}/> : 'Free'}</td><td><Money paise={row.totalPaise}/></td></tr>)}</tbody></table></div><p className="summary-note">*For one jar at a serviceable Indian address, before any promo. Check your bag for the final total.</p></section>}
     <section className="section"><span className="eyebrow">FROM THE JOURNAL</span><h2 className="text-2xl my-4">New to roasted edamame?</h2><p className="text-lg mb-4">Get to know the ingredients, nutrition and a few simple ways to enjoy your jar.</p><Link className="text-link" href="/blog/roasted-edamame-beans-guide">Read our roasted edamame guide ↗</Link></section>
     <div className="section-heading section"><h2>More ways to crunch.</h2><Link href="/products" className="btn-outline">Explore our chips ↗</Link></div>
   </main>;

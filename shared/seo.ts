@@ -3,6 +3,8 @@ import type { Product } from "./schema";
 import { productDetails, productFaqs } from "./catalog";
 import { edamame, edamameVariants } from "./edamame";
 import { shoppingFaqs } from "./faqs";
+import { FREE_SHIPPING_FROM_PAISE, SHIPPING_PAISE } from "./pricing";
+import { standardDeliveryText } from "./commerceFacts";
 
 export const SITE_URL = "https://thecrunchera.com";
 export const BRAND = "The Crunch Era";
@@ -11,13 +13,36 @@ export const publicPages: Record<string, { title: string; description: string }>
   ...Object.fromEntries(articles.map(a => [blogPath(a), { title: `${a.title} | ${BRAND}`, description: a.description }])),
   "/": { title: `Chips & Roasted Edamame Beans | ${BRAND}`, description: "Shop ragi, oats, moong dal and mix veg chips from The Crunch Era. Discover Classic Salt roasted edamame beans alongside your favourite chips." },
   "/products": { title: `Shop Chips & Roasted Edamame | ${BRAND}`, description: "Browse ragi, oats, moong dal and mix veg chips. Explore our Classic Salt roasted edamame beans, too." },
-  "/edamame-beans": { title: `Roasted Edamame Beans, Classic Salt | ${BRAND}`, description: "Discover The Crunch Era roasted and salted edamame beans. View ingredients, soy allergen advice and nutrition: 46.3 g protein per 100 g." },
+  "/edamame-beans": { title: `Buy Roasted Edamame Beans Online in India | ${BRAND}`, description: "Shop Classic Salt roasted and salted edamame beans in 150 g, 400 g, 800 g or 1 kg jars. 46.3 g protein per 100 g. Compare prices and delivery." },
   "/shipping": { title: `Shipping & Offers | ${BRAND}`, description: "View delivery charges, free shipping eligibility and CRUNCH10 terms before shopping The Crunch Era chips." },
   "/about": { title: `About Us | ${BRAND}`, description: "Discover The Crunch Era and the story behind our range of crunchy snacks." },
   "/contact": { title: `Contact Us | ${BRAND}`, description: "Contact The Crunch Era with product questions, order enquiries and feedback." },
   "/privacy-policy": { title: `Privacy Policy | ${BRAND}`, description: "Read how The Crunch Era handles your personal information." },
   "/terms-of-service": { title: `Terms of Service | ${BRAND}`, description: "Read the terms for shopping with The Crunch Era." },
 };
+
+const ORGANIZATION_ID = SITE_URL + "#organization";
+const SHIPPING_SERVICE_ID = SITE_URL + "/shipping#standard-delivery";
+export function merchantOrganizationSchema() {
+  const destination = { "@type": "DefinedRegion", addressCountry: "IN" };
+  const amount = (value: number) => ({ "@type": "MonetaryAmount", value, currency: "INR" });
+  return { "@context": "https://schema.org", "@type": "Organization", "@id": ORGANIZATION_ID,
+    name: BRAND, url: SITE_URL, logo: SITE_URL + "/brand-logo-olive.jpeg",
+    sameAs: ["https://www.instagram.com/the_crunchera/"],
+    hasShippingService: { "@type": "ShippingService", "@id": SHIPPING_SERVICE_ID,
+      name: "Standard delivery in India", description: standardDeliveryText,
+      fulfillmentType: "https://schema.org/FulfillmentTypeDelivery",
+      shippingConditions: [
+        { "@type": "ShippingConditions", shippingDestination: destination,
+          orderValue: { "@type": "MonetaryAmount", minValue: 0, maxValue: (FREE_SHIPPING_FROM_PAISE - 1) / 100, currency: "INR" }, shippingRate: amount(SHIPPING_PAISE / 100) },
+        { "@type": "ShippingConditions", shippingDestination: destination,
+          orderValue: { "@type": "MonetaryAmount", minValue: FREE_SHIPPING_FROM_PAISE / 100, currency: "INR" }, shippingRate: amount(0) },
+      ] },
+    // The current policy has exceptions for damaged, defective or incorrect food items.
+    // Link to the actual terms rather than state a misleading blanket no-return policy.
+    hasMerchantReturnPolicy: { "@type": "MerchantReturnPolicy", merchantReturnLink: SITE_URL + "/terms-of-service" },
+  };
+}
 
 export const EDAMAME_PATH = "/edamame-beans";
 export const isEdamame = (product: Pick<Product, "name">) => /edamame/i.test(product.name);
@@ -64,24 +89,26 @@ export function productSchema(product: Product) {
     name: product.name,
     description: details.description,
     image: new URL(product.image, SITE_URL).href,
-    url: SITE_URL + productPath(product),
+    url: SITE_URL + variantPath(product),
     sku: product.id,
     category: product.category,
     brand: { "@type": "Brand", name: BRAND },
     ...(additionalProperty.length ? { additionalProperty } : {}),
     offers: {
       "@type": "Offer",
-      url: SITE_URL + productPath(product),
+      url: SITE_URL + variantPath(product),
       priceCurrency: "INR",
       price: product.price,
       itemCondition: "https://schema.org/NewCondition",
-      seller: { "@type": "Organization", name: BRAND, url: SITE_URL },
+      ...(product.availability === 'in_stock' ? { availability: "https://schema.org/InStock" } : product.availability === 'out_of_stock' ? { availability: "https://schema.org/OutOfStock" } : {}),
+      shippingDetails: { "@type": "OfferShippingDetails", hasShippingService: { "@id": SHIPPING_SERVICE_ID } },
+      seller: { "@type": "Organization", "@id": ORGANIZATION_ID, name: BRAND, url: SITE_URL },
     },
   };
 }
 
 export function pageMetadata(path: string, product?: Product) {
-  if (product) return { title: `Buy ${product.name} Online | ${BRAND}`, description: productDetails(product).metaDescription || product.description, path: productPath(product), noindex: false, image: new URL(product.image, SITE_URL).href };
+  if (product) return { title: productSlug(product) === "mix-veg-chips" ? `Buy Mix Veg Chips – Beetroot, Palak & Carrot | ${BRAND}` : `Buy ${product.name} Online | ${BRAND}`, description: productDetails(product).metaDescription || product.description, path: productPath(product), noindex: false, image: new URL(product.image, SITE_URL).href };
   const article = articleForPath(path);
   if (article) return { title: `${article.title} | ${BRAND}`, description: article.description, path, noindex: false, image: SITE_URL + article.image };
   const page = publicPages[path];
@@ -116,6 +143,6 @@ export function supplementalSchema(path: string, product?: Product) {
     { "@context": "https://schema.org", "@type": "BreadcrumbList", itemListElement: [{ "@type": "ListItem", position: 1, name: "Home", item: SITE_URL + "/" }, { "@type": "ListItem", position: 2, name: "Journal", item: SITE_URL + "/blog" }, { "@type": "ListItem", position: 3, name: article.title, item: SITE_URL + path }] }
   ];
   const faqs = product ? productFaqs(product) : path === EDAMAME_PATH ? productFaqs({ name: edamame.name, description: edamame.description }) : path === "/" ? shoppingFaqs : [];
-  return [ ...(path === "/" ? [{ "@context": "https://schema.org", "@type": "Organization", "@id": SITE_URL + "#organization", name: BRAND, url: SITE_URL, logo: SITE_URL + "/brand-logo-olive.jpeg" }] : []),
+  return [ ...(["/", "/shipping"].includes(path) || product || path === EDAMAME_PATH ? [merchantOrganizationSchema()] : []),
     ...(faqs.length ? [{ "@context": "https://schema.org", "@type": "FAQPage", mainEntity: faqs.map(f => ({ "@type": "Question", name: f.question, acceptedAnswer: { "@type": "Answer", text: f.answer } })) }] : []) ];
 }

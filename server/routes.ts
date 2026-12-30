@@ -11,7 +11,8 @@ import { storage } from "./storage";
 import { quoteCart, PricingError } from "./pricing";
 import { shipmentTrackingUrl } from "../shared/shipping";
 import { delhiveryConfig, parcelSchema, checkDelhiveryServiceability, createDelhiveryShipment, trackDelhiveryShipment } from "./delhivery";
-import { publicProduct, productDetails, productLabelNotice } from "../shared/catalog";
+import { productDetails, productLabelNotice } from "../shared/catalog";
+import { publicCatalogProduct } from "./catalogStock";
 import { productPath, variantPath, SITE_URL } from "../shared/seo";
 import { registerSeoRoutes } from "./seo";
 import { insertNewsletterSchema, insertContactSchema, checkoutSchema, quoteSchema } from "@shared/schema";
@@ -39,6 +40,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       productUrl: `${SITE_URL}${productPath(product)}`,
       variantUrl: `${SITE_URL}${variantPath(product)}`,
       imageUrl: new URL(product.image, SITE_URL).href,
+      availability: product.availability || null,
       packSize: details.packSize || null,
       flavour: details.flavour || null,
       preparationMethod: details.preparationMethod || null,
@@ -61,7 +63,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const limit = Number.isFinite(rawLimit) ? Math.min(Math.max(rawLimit, 1), 100) : 50;
       const offset = Number.isFinite(rawOffset) ? Math.max(rawOffset, 0) : 0;
 
-      const allProducts = (await storage.getAllProducts()).map(publicProduct);
+      const allProducts = (await storage.getAllProducts()).map(publicCatalogProduct);
       const filtered = allProducts.filter((product) => {
         const details = productDetails(product);
         const matchesCategory = !category || product.category.toLowerCase() === category;
@@ -104,7 +106,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const product = await storage.getProductById(req.params.id);
       if (!product) return res.status(404).json({ error: "Product not found" });
       res.set("Cache-Control", "public, max-age=60, stale-while-revalidate=300");
-      res.json(toAgentProduct(publicProduct(product)));
+      res.json(toAgentProduct(publicCatalogProduct(product)));
     } catch (error) {
       console.error("[agent-catalog] Failed to fetch public product", error);
       res.status(500).json({ error: "Failed to fetch public product" });
@@ -115,7 +117,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   app.get("/api/products", async (_req, res) => {
     try {
       const products = await storage.getAllProducts();
-      res.json(products.map(publicProduct));
+      res.json(products.map(publicCatalogProduct));
     } catch (error) {
       res.status(500).json({ error: "Failed to fetch products" });
     }
@@ -128,7 +130,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       if (!product) {
         return res.status(404).json({ error: "Product not found" });
       }
-      res.json(publicProduct(product));
+      res.json(publicCatalogProduct(product));
     } catch (error) {
       res.status(500).json({ error: "Failed to fetch product" });
     }
@@ -138,7 +140,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   app.get("/api/products/category/:category", async (req, res) => {
     try {
       const products = await storage.getProductsByCategory(req.params.category);
-      res.json(products.map(publicProduct));
+      res.json(products.map(publicCatalogProduct));
     } catch (error) {
       res.status(500).json({ error: "Failed to fetch products" });
     }

@@ -28,6 +28,6 @@ test('four sizes have distinct server-priced order lines', async () => {
   const store = new MemStorage();
   const quote = await quoteCart(store, edamameVariants.map(v => ({ productId: v.id, quantity: 1 })));
   assert.equal(quote.lineItems.length, 4);
-  assert.deepEqual(quote.lineItems.map(item => item.unitPrice), ['225.00', '480.00', '750.00', '850.00']);
+  assert.deepEqual(quote.lineItems.map(item => item.unitPrice), edamameVariants.map(v => v.price));
   assert.deepEqual(quote.lineItems.map(item => productDetails({ name: item.productName, description: '' }).packSize), ['150 g', '400 g', '800 g', '1 kg']);
 });

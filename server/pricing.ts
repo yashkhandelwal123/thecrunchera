@@ -1,4 +1,5 @@
 import type { IStorage } from "./storage";
+import { verifiedStock } from "./catalogStock";
 import type { InsertOrderItem } from "../shared/schema";
 import { calculatePricing, MAX_ITEM_QUANTITY, toPaise } from "../shared/pricing";
 
@@ -16,7 +17,7 @@ export async function quoteCart(storage: Pick<IStorage, "getProductById">, items
   let subtotal = 0;
   for (const [id, quantity] of Array.from(quantities)) {
     const product = await storage.getProductById(id);
-    if (!product) throw new PricingError("A product in your cart is no longer available. Remove it and try again.");
+    if (!product || verifiedStock(id) === "out_of_stock") throw new PricingError("A product in your cart is no longer available. Remove it and try again.");
     subtotal += toPaise(product.price) * quantity;
     lineItems.push({ productId: id, productName: product.name, productImage: product.image, unitPrice: product.price, quantity });
   }

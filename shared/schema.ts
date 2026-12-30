@@ -19,7 +19,10 @@ export const insertProductSchema = createInsertSchema(products).omit({
 });
 
 export type InsertProduct = z.infer<typeof insertProductSchema>;
-export type Product = typeof products.$inferSelect;
+// Public availability is supplied by the server's owner-maintained registry;
+// it is not a quantity and is optional for products without verified status.
+export type ProductAvailability = "in_stock" | "out_of_stock";
+export type Product = typeof products.$inferSelect & { availability?: ProductAvailability };
 
 export const newsletters = pgTable("newsletters", {
   id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),

@@ -27,3 +27,7 @@ test('the selected variant uses its own catalog record for all four sizes', () =
     assert.deepEqual(getCatalogAvailability(catalog, item.id, 'success', false), { kind: 'available', product: item });
   }
 });
+
+test('explicitly out-of-stock variant cannot be ordered even with a valid price', () => {
+  assert.deepEqual(getCatalogAvailability([{ ...small, availability: 'out_of_stock' as const }], small.id, 'success', false), { kind: 'unavailable' });
+});

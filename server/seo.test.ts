@@ -5,6 +5,7 @@ import { once } from "node:events";
 import { registerSeoRoutes, renderSeoHtml, sendSeoHtml } from "./seo";
 import { storage } from "./storage";
 import { productPath, SITE_URL, variantPath } from "../shared/seo";
+import { edamameVariants } from "../shared/edamame";
 
 const template = '<html><head><title>Old title</title><meta name="description" content="old"></head><body><div id="root"></div></body></html>';
 
@@ -54,11 +55,20 @@ test("HTTP sitemap, initial product HTML, redirects, 404s and noindex", async ()
     const group = JSON.parse(beansHtml.match(/<script id="product-jsonld" type="application\/ld\+json">([\s\S]*?)<\/script>/)![1]);
     assert.equal(group['@type'], 'ProductGroup');
     assert.equal(group.hasVariant.length, 4);
-    assert.deepEqual(group.hasVariant.map((v: any) => v.offers.price), ['225.00','480.00','750.00','850.00']);
+    assert.deepEqual(group.hasVariant.map((v: any) => v.offers.price), edamameVariants.map(v => v.price));
     assert.ok(group.hasVariant[2].offers.url.endsWith('?size=800g'));
     assert.ok(beansHtml.includes('href="/blog/roasted-edamame-beans-guide"'));
     assert.ok(!beansHtml.includes('aggregateRating'));
-    assert.ok(!beansHtml.includes('https://schema.org/InStock'));
+    assert.ok(group.hasVariant.every((v: any) => v.offers.availability === 'https://schema.org/InStock'));
+    assert.ok(beansHtml.includes('Roasted edamame price per 100 g'));
+    assert.ok(beansHtml.includes('Buy Roasted Edamame Beans Online in India'));
+    assert.ok(beansHtml.includes('hasShippingService'));
+    assert.ok(beansHtml.includes('merchantReturnLink'));
+    const feed = await fetch(base + '/merchant-products.xml');
+    assert.equal(feed.status, 200);
+    const merchantXml = await feed.text();
+    assert.ok(merchantXml.includes('<g:availability>in_stock</g:availability>'));
+    for (const variant of edamameVariants) assert.ok(merchantXml.includes(`<g:id>${variant.id}</g:id>`));
 
     assert.ok((await (await fetch(base + "/robots.txt")).text()).includes(SITE_URL + "/sitemap.xml"));
     for (const path of ["/", "/products", productPath(product)]) {

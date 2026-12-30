@@ -32,7 +32,7 @@ export function CartProvider({ children }: { children: ReactNode }) {
   useEffect(() => { try { localStorage.setItem(KEY, JSON.stringify({ items })); } catch { /* Shopping remains usable if browser storage is unavailable. */ } }, [items]);
   useEffect(() => { try { sessionStorage.setItem("crunch-promo", promoCode); } catch { /* Keep in memory. */ } }, [promoCode]);
   const addToCart = (product: Product, quantity = 1) => {
-    if (!Number.isInteger(quantity) || quantity < 1) return;
+    if (product.availability === "out_of_stock" || !Number.isInteger(quantity) || quantity < 1) return;
     const added = Math.min(quantity, MAX_ITEM_QUANTITY - (items.find(item => item.product.id === product.id)?.quantity || 0));
     if (added > 0) trackProduct("add_to_cart", product, added);
     setItems(previous => {

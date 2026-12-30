@@ -4,7 +4,7 @@ export const edamame = {
   flavour: 'Classic Salt',
   preparationMethod: 'Roasted',
   packSize: '800 g',
-  description: 'A savoury roasted flavour, a simple salt seasoning and a satisfying crunch. Made with edamame beans, rice bran oil and salt, these ready-to-eat beans bring variety to your snack break. Enjoy straight from the jar or add a little crunch to your favourite bowl.',
+  description: 'The Crunch Era Classic Salt roasted edamame beans are whole roasted and salted soybeans, ready to eat straight from the jar. Made with edamame beans, rice bran oil and salt, they have a satisfying crunch and 46.3 g protein per 100 g according to the product information. Shop 150 g, 400 g, 800 g or 1 kg jars online and choose your size for a snack break or a crunchy topping. Contains soy.',
   ingredients: 'Edamame Beans, Rice Bran Oil, Salt.',
   allergenAdvice: 'Contains soy.',
   nutrition: [{ name: 'Protein', value: '46.3 g' }, { name: 'Dietary fibre', value: '14.92 g' }],
