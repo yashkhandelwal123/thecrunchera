@@ -16,7 +16,6 @@ export default function EdamameVideo() {
         <source src="/product-videos/edamame-reel.mp4" type="video/mp4" />
         <a href="/product-videos/edamame-reel.mp4">Watch the edamame video</a>
       </video>
-      <figcaption>15-second product video · AI-generated promotional content</figcaption>
     </figure>
   );
 }

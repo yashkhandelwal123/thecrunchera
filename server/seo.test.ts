@@ -187,6 +187,6 @@ test("initial storefront prioritizes real product photos and uses a non-autoplay
     assert.ok(video.includes('playsinline=""'));
     assert.ok(video.includes('src="/product-videos/edamame-reel.mp4"'));
     assert.ok(!/autoplay/i.test(video));
-    assert.ok(html.includes("AI-generated promotional content"));
+    assert.ok(!html.includes("15-second product video · AI-generated promotional content"));
   }
 });
