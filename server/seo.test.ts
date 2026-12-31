@@ -165,7 +165,7 @@ test("information pages expose real headings, content and policy links before Ja
   assert.ok(renderSeoHtml(template, "/blog").includes("Snack Guides, Ingredients &amp; Ideas"));
 });
 
-test("initial storefront prioritizes real product photos and uses a non-autoplay, self-hosted edamame reel", async () => {
+test("initial storefront prioritizes real product photos and uses a muted, looping autoplay edamame reel", async () => {
   const products = await storage.getAllProducts();
   const home = renderSeoHtml(template, "/", undefined, products);
   assert.equal((home.match(/<h1[ >]/g) || []).length, 1);
@@ -182,11 +182,13 @@ test("initial storefront prioritizes real product photos and uses a non-autoplay
   for (const html of [home, collection, renderSeoHtml(template, "/edamame-beans", undefined, products)]) {
     const video = html.match(/<video[\s\S]*?<\/video>/)?.[0];
     assert.ok(video, "initial HTML has the video");
-    assert.ok(video.includes('preload="none"'));
+    assert.ok(video.includes('preload="metadata"'));
     assert.ok(video.includes('controls=""'));
     assert.ok(video.includes('playsinline=""'));
     assert.ok(video.includes('src="/product-videos/edamame-reel.mp4"'));
-    assert.ok(!/autoplay/i.test(video));
+    assert.ok(/\sautoplay=""/i.test(video));
+    assert.ok(video.includes('muted=""'));
+    assert.ok(video.includes('loop=""'));
     assert.ok(!html.includes("15-second product video · AI-generated promotional content"));
   }
 });

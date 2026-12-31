@@ -1,13 +1,16 @@
 import React from "react";
-/** Lightweight, self-hosted approved product reel. Nothing plays or downloads
- * automatically on mobile; visitors choose to start the 15-second clip. */
+/** Lightweight, self-hosted product reel. Muted inline autoplay supports
+ * mobile playback while native controls let visitors pause or enable sound. */
 export default function EdamameVideo() {
   return (
     <figure className="edamame-video">
       <video
         controls
+        autoPlay
+        muted
+        loop
         playsInline
-        preload="none"
+        preload="metadata"
         poster="/product-videos/edamame-reel-poster.webp"
         width={360}
         height={640}
