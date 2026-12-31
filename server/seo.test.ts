@@ -164,3 +164,29 @@ test("information pages expose real headings, content and policy links before Ja
   assert.ok(!renderSeoHtml(template, "/checkout").includes('store-footer'));
   assert.ok(renderSeoHtml(template, "/blog").includes("Snack Guides, Ingredients &amp; Ideas"));
 });
+
+test("initial storefront prioritizes real product photos and uses a non-autoplay, self-hosted edamame reel", async () => {
+  const products = await storage.getAllProducts();
+  const home = renderSeoHtml(template, "/", undefined, products);
+  assert.equal((home.match(/<h1[ >]/g) || []).length, 1);
+  assert.ok(home.includes("product-first-hero"));
+  for (const slug of ["moong-dal", "oats", "ragi", "mix-veg"]) {
+    assert.ok(home.includes(`href="/products/${slug}-chips"`));
+  }
+  for (const name of ["moong_dal_chips.webp", "oats_chips.webp", "ragi_chips.webp", "mix_veg_chips.webp", "edamame-front.jpg"]) {
+    assert.ok(home.includes(`src="/product-images/${name}"`));
+  }
+  assert.ok(home.indexOf("hero-range-card") < home.indexOf("From flavour-packed chips"));
+  const collection = renderSeoHtml(template, "/products", undefined, products);
+  assert.ok(collection.includes("product-image-link"));
+  for (const html of [home, collection, renderSeoHtml(template, "/edamame-beans", undefined, products)]) {
+    const video = html.match(/<video[\s\S]*?<\/video>/)?.[0];
+    assert.ok(video, "initial HTML has the video");
+    assert.ok(video.includes('preload="none"'));
+    assert.ok(video.includes('controls=""'));
+    assert.ok(video.includes('playsinline=""'));
+    assert.ok(video.includes('src="/product-videos/edamame-reel.mp4"'));
+    assert.ok(!/autoplay/i.test(video));
+    assert.ok(html.includes("AI-generated promotional content"));
+  }
+});
